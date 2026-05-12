@@ -15,12 +15,14 @@ import ImageCard from '../../components/ImageCard'
 import TextRegular from '../../components/TextRegular'
 import TextSemiBold from '../../components/TextSemiBold'
 import * as GlobalStyles from '../../styles/GlobalStyles'
+import DeleteModal from '../../components/DeleteModal'
+import { remove } from '../../api/ProductEndpoints'
 
 import defaultProductImage from '../../../assets/product.jpeg'
 import { API_BASE_URL } from '@env'
 
 export default function RestaurantDetailScreen({ navigation, route }) {
-  const [restaurant, setRestaurant] = useState({})
+  const [restaurant, setRestaurant] = useState([])
 
   useEffect(() => {
     fetchRestaurantDetail()
@@ -115,6 +117,47 @@ export default function RestaurantDetailScreen({ navigation, route }) {
             Not available
           </TextRegular>
         )}
+        <View style={styles.actionButtonsContainer}>
+          <Pressable
+            onPress={() => 
+              navigation.navigate('EditProductScreen', { id: item.id })
+            }
+            style={({ pressed }) => [
+              {
+                backgroundColor: pressed
+                    ? GlobalStyles.brandBlueTap
+                    : GlobalStyles.brandBlue
+                },
+                styles.actionButton
+              ]}>
+              <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+                <MaterialCommunityIcons name='pencil' color={'white'} size={20}/>
+                <TextRegular textStyle={styles.text}>
+                  Edit
+                </TextRegular>
+              </View>
+            </Pressable>
+
+            <Pressable
+                onPress = {() => {
+                  setProductToBeDeleted(item)
+                }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: pressed
+                    ? GlobalStyles.brandPrimaryTap
+                    : GlobalStyles.brandPrimary
+                },
+                styles.actionButton
+              ]}>
+              <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+                <MaterialCommunityIcons name='delete' color={'white'} size={20}/>
+                <TextRegular textStyle={styles.text}>
+                  Delete
+                </TextRegular>
+              </View>
+            </Pressable>
+          </View>
       </ImageCard>
     )
   }
@@ -141,6 +184,30 @@ export default function RestaurantDetailScreen({ navigation, route }) {
     }
   }
 
+  const [productToBeDeleted, setProductToBeDeleted] = useState(null)
+  const removeProduct = async product => {
+    try {
+      await remove(product.id)
+      await fetchRestaurantDetail()
+      setProductToBeDeleted(null)
+      showMessage({
+        message: `Product ${product.name} was deleted successfully.`,
+        type: 'success',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    } catch (error) {
+      console.log(error)
+      setProductToBeDeleted(null)
+      showMessage({
+        message: `There was an error while deleting the product ${product.name}. ${error}`,
+        type: 'error',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    }
+  }
+
   return (
     <View style={styles.container}>
       <FlatList
@@ -151,11 +218,20 @@ export default function RestaurantDetailScreen({ navigation, route }) {
         renderItem={renderProduct}
         keyExtractor={item => item.id.toString()}
       />
+      <DeleteModal
+              isVisible={productToBeDeleted !== null}
+              onCancel={() => setProductToBeDeleted(null)}
+              onConfirm={() => removeProduct(productToBeDeleted)}
+            >
+            <TextRegular>
+                This product will be deleted permanently. Are you sure you want to proceed?
+            </TextRegular>
+      </DeleteModal>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   container: {
     flex: 1
   },

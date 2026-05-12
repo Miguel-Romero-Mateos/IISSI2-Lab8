@@ -52,9 +52,48 @@ export default function RestaurantsScreen({ navigation, route }) {
           </TextSemiBold>
         </TextSemiBold>
         <View style={styles.actionButtonsContainer}>
-          {/* Include pressable elements for edit and remove this line including brackets */}
-        </View>
+          <Pressable
+            onPress={() => 
+              navigation.navigate('EditRestaurantScreen', { id: item.id })
+            }
+            style={({ pressed }) => [
+              {
+                backgroundColor: pressed
+                    ? GlobalStyles.brandBlueTap
+                    : GlobalStyles.brandBlue
+                },
+                styles.actionButton
+              ]}>
+              <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+                <MaterialCommunityIcons name='pencil' color={'white'} size={20}/>
+                <TextRegular textStyle={styles.text}>
+                  Edit
+                </TextRegular>
+              </View>
+            </Pressable>
+
+            <Pressable
+                onPress = {() => {
+                  setRestaurantToBeDeleted(item)
+                }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: pressed
+                    ? GlobalStyles.brandPrimaryTap
+                    : GlobalStyles.brandPrimary
+                },
+                styles.actionButton
+              ]}>
+              <View style={[{ flex: 1, flexDirection: 'row', justifyContent: 'center' }]}>
+                <MaterialCommunityIcons name='delete' color={'white'} size={20}/>
+                <TextRegular textStyle={styles.text}>
+                  Delete
+                </TextRegular>
+              </View>
+            </Pressable>
+          </View>
       </ImageCard>
+      
     )
   }
 
@@ -114,6 +153,30 @@ export default function RestaurantsScreen({ navigation, route }) {
     }
   }
 
+  const [restaurantToBeDeleted, setRestaurantToBeDeleted] = useState(null)
+
+  const removeRestaurant = async restaurant => {
+    try {
+      await remove(restaurant.id)
+      await fetchRestaurants()
+      setRestaurantToBeDeleted(null)
+      showMessage({
+        message: 'Restaurant deleted successfully',
+        type: 'success',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    } catch (error) {
+      console.log(error)
+      setRestaurantToBeDeleted(null)
+      showMessage({
+        message: `There was an error while deleting the restaurant. ${error} `,
+        type: 'error',
+        style: GlobalStyles.flashStyle,
+        titleStyle: GlobalStyles.flashTextStyle
+      })
+    }
+  }
 
   return (
     <>
@@ -125,12 +188,23 @@ export default function RestaurantsScreen({ navigation, route }) {
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmptyRestaurantsList}
       />
-
+      <DeleteModal
+        isVisible={restaurantToBeDeleted !== null}
+        onCancel={() => setRestaurantToBeDeleted(null)}
+        onConfirm={() => removeRestaurant(restaurantToBeDeleted)}
+      >
+        <TextRegular>
+          The products of this restaurant will be deleted as well
+        </TextRegular>
+        <TextRegular>
+          If the restaurant has orders, it cannot be deleted.
+        </TextRegular>
+   </DeleteModal>
     </>
   )
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   container: {
     flex: 1
   },
